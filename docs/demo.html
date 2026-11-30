@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolarGrid · PreCoach Interactive Demo</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --gesture-bg: #fffbeb;
+      --gesture-border: #fde68a;
+      --gesture-ink: #92400e;
+      --zh-bg: #f8fafc;
+      --zh-ink: #475569;
+      --code-bg: #f3f4f6;
+      --script-size: 16px;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #1e3a5f;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --gesture-bg: #2e2412;
+      --gesture-border: #78350f;
+      --gesture-ink: #fde68a;
+      --zh-bg: #0f172a;
+      --zh-ink: #cbd5e1;
+      --code-bg: #334155;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      font-size: 15px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: transparent;
+      z-index: 200;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--card) 94%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px 9px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .timer-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 7px;
+    }
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 17px;
+      min-width: 52px;
+      text-align: center;
+    }
+    .timer-display.amber { color: var(--warn); }
+    .timer-display.red { color: var(--danger); }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { filter: brightness(0.95); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.active-toggle {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .nav-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .nav-pill {
+      display: inline-block;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      transition: all 0.15s ease;
+    }
+    .nav-pill:hover, .nav-pill.current {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .word-stat {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      scroll-margin-top: 98px;
+    }
+    .meta-banner {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .meta-banner strong { color: var(--ink); }
+    .shortcuts-tip {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    code {
+      background: var(--code-bg);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+    .slide-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .slide-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .slide-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .time-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+    .speak-btn, .word-speak {
+      padding: 2px 7px;
+      font-size: 11.5px;
+    }
+    .speak-btn.speaking {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .keywords {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .keywords code { margin-right: 4px; }
+    .gesture {
+      background: var(--gesture-bg);
+      border: 1px solid var(--gesture-border);
+      color: var(--gesture-ink);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .en-script {
+      font-size: var(--script-size);
+      line-height: 1.72;
+    }
+    .en-script p { margin: 0 0 10px 0; }
+    .en-script p:last-child { margin-bottom: 0; }
+    .opt-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--code-bg);
+      border-radius: 4px;
+      padding: 0 5px;
+      margin-right: 4px;
+      vertical-align: 1px;
+    }
+    .zh {
+      margin-top: 10px;
+      padding: 9px 12px;
+      background: var(--zh-bg);
+      border-left: 3px solid var(--border);
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--zh-ink);
+    }
+    .zh p { margin: 0 0 6px 0; }
+    .zh p:last-child { margin-bottom: 0; }
+    body.mode-short .optional { display: none; }
+    body.hide-zh .zh { display: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--code-bg); font-weight: 700; }
+    .vocab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+      font-size: 13.5px;
+    }
+    .vocab-item {
+      background: var(--zh-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .vocab-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .vocab-tip { font-size: 12.5px; color: var(--muted); }
+    .qa-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .qa-hint { font-size: 12px; color: var(--muted); }
+    .section-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .qa-item {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+    .qa-item:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+    .qa-q-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .qa-q { font-weight: 700; }
+    .qa-a { margin: 0; font-size: var(--script-size); }
+    .qa-reveal-btn { display: none; flex-shrink: 0; font-size: 12px; }
+    body.qa-quiz .qa-item:not(.revealed) .qa-answer-wrap { display: none; }
+    body.qa-quiz .qa-item:not(.revealed) .qa-reveal-btn { display: inline-block; }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 0 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+  <header class="topbar">
+    <div class="controls-row">
+      <div class="timer-box">
+        <span id="timer" class="timer-display">00:00</span>
+        <button id="toggleTimer" class="primary" type="button">开始计时</button>
+        <button id="resetTimer" type="button">重置</button>
+      </div>
+      <button id="toggleMode" type="button">完整 5 分钟</button>
+      <button id="toggleZh" type="button">显示中文</button>
+      <button id="toggleQaQuiz" type="button">Q&amp;A 自测</button>
+      <button id="fontDown" type="button" title="缩小字号">A-</button>
+      <button id="fontUp" type="button" title="放大字号">A+</button>
+      <button id="toggleTheme" type="button" title="切换明暗主题">🌙 护眼</button>
+    </div>
+    <nav class="nav-row" aria-label="快捷跳转">
+      <a class="nav-pill" data-target="s1" href="#s1">S1</a> <a class="nav-pill" data-target="s2" href="#s2">S2</a> <a class="nav-pill" data-target="s3" href="#s3">S3</a> <a class="nav-pill" data-target="s4" href="#s4">S4</a> <a class="nav-pill" data-target="cue" href="#cue">速记卡</a> <a class="nav-pill" data-target="vocab" href="#vocab">发音</a> <a class="nav-pill" data-target="qa" href="#qa">Q&amp;A</a>
+      <span id="wordStat" class="word-stat"></span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card meta-banner">
+      <div><span><strong>Presenter</strong>：Alex Chen</span> · <span><strong>Format</strong>：4 Slides · 5-Minute Full / 3-Minute Short Demo</span> · <span><strong>Stack</strong>：Zero-Dependency Edge Controller + Time-Series Forecast</span></div>
+      <div class="shortcuts-tip">快捷键：<code>Space</code> 开始/暂停计时 · <code>R</code> 重置 · <code>M</code> 切完整/精简 · <code>1-4</code> 跳页 · <code>Q</code> 跳 Q&amp;A</div>
+    </section>
+
+    <section id="s1" class="card slide-card" data-section="s1" data-speech-full="Hello everyone. I&#x27;m Alex, and today I&#x27;m presenting SolarGrid, a local energy scheduler designed to cut peak electricity bills for multi-building sites. Instead of streaming sensor data to a remote cloud server, SolarGrid runs an offline forecast loop directly on an edge gateway. That keeps control latency predictable even when external internet links drop during storms." data-speech-short="Hello everyone. I&#x27;m Alex, and today I&#x27;m presenting SolarGrid, a local energy scheduler designed to cut peak electricity bills for multi-building sites. Instead of streaming sensor data to a remote cloud server, SolarGrid runs an offline forecast loop directly on an edge gateway.">
+      <div class="slide-head">
+        <h2 class="slide-title">Slide 1 — SolarGrid（概念与痛点）</h2>
+        <div class="slide-actions">
+          <span class="time-badge">`0:00 – 0:45`</span>
+          <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
+          <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
+        </div>
+      </div>
+      <div class="keywords">关键词：<code>peak shaving</code><code>offline resilience</code><code>fixed campus grid</code></div>
+      <div class="gesture"><strong>[台风 / 指图动作]</strong> Point to the rooftop solar icon and the battery bar on the left side of the slide.</div>
+      <div class="en-script">
+        <p>Hello everyone. I&#x27;m Alex, and today I&#x27;m presenting <strong>SolarGrid</strong>, a local energy scheduler designed to cut peak electricity bills for multi-building sites.</p>
+        <p>Instead of streaming sensor data to a remote cloud server, SolarGrid runs an <strong>offline forecast loop</strong> directly on an edge gateway. <span class="optional"><span class="opt-tag">可略</span> That keeps control latency predictable even when external internet links drop during storms.</span></p>
+      </div>
+      <div class="zh">
+        <p>大家好，我是 Alex，今天展示 <strong>SolarGrid</strong>——一款面向多楼宇园区的本地能源调度器，用于削减用电高峰账单。</p>
+        <p>它不依赖远程云端流式计算，而是直接在边缘网关上运行离线预测闭环。 <span class="optional">这样即使暴雨天外网中断，控制延迟依然稳定可控。</span></p>
+      </div>
+    </section>
+    <section id="s2" class="card slide-card" data-section="s2" data-speech-full="Every five minutes, the scheduler compares predicted demand against the utility price curve. When demand crosses the tariff threshold, stored battery power discharges locally to shave the peak. Crucially, a hard reserve floor keeps twenty percent battery capacity untouched for emergency lighting and life-safety loads." data-speech-short="Every five minutes, the scheduler compares predicted demand against the utility price curve. When demand crosses the tariff threshold, stored battery power discharges locally to shave the peak.">
+      <div class="slide-head">
+        <h2 class="slide-title">Slide 2 — How Scheduling Works（核心调度规则）</h2>
+        <div class="slide-actions">
+          <span class="time-badge">`0:45 – 1:40`</span>
+          <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
+          <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
+        </div>
+      </div>
+      <div class="keywords">关键词：<code>price threshold</code><code>battery buffer</code><code>override safety</code></div>
+      <div class="gesture"><strong>[台风 / 指图动作]</strong> Trace the three-step loop: Forecast load → Compare tariff → Dispatch battery.</div>
+      <div class="en-script">
+        <p>Every five minutes, the scheduler compares predicted demand against the utility price curve. When demand crosses the <strong>tariff threshold</strong>, stored battery power discharges locally to shave the peak.</p>
+        <p class="optional"><span class="opt-tag">可略</span> Crucially, a hard reserve floor keeps twenty percent battery capacity untouched for emergency lighting and life-safety loads.</p>
+      </div>
+      <div class="zh">
+        <p>调度器每五分钟将预测负荷与电价曲线对比一次；一旦突破电价阈值，就地释放储能电池来削峰。</p>
+        <p class="optional">同时系统设有硬性保底线，始终保留 20% 电量专供应急照明等关键负载。</p>
+      </div>
+    </section>
+    <section id="s3" class="card slide-card" data-section="s3" data-speech-full="Look at the 2 PM cooling surge: charging blindly right before noon looks cheaper per cycle, yet leaves the battery half-empty by two o&#x27;clock. Pre-charging slightly higher during the morning solar window avoids that afternoon penalty and cuts daily peak charges by eighteen percent. We also cap charge cycles per day so short-term savings never accelerate battery wear." data-speech-short="Look at the 2 PM cooling surge: charging blindly right before noon looks cheaper per cycle, yet leaves the battery half-empty by two o&#x27;clock. Pre-charging slightly higher during the morning solar window avoids that afternoon penalty and cuts daily peak charges by eighteen percent.">
+      <div class="slide-head">
+        <h2 class="slide-title">Slide 3 — Peak-Hour Trade-off（削峰权衡案例）</h2>
+        <div class="slide-actions">
+          <span class="time-badge">`1:40 – 2:35`</span>
+          <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
+          <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
+        </div>
+      </div>
+      <div class="keywords">关键词：<code>2 PM surge</code><code>pre-charge</code><code>cost vs wear</code></div>
+      <div class="gesture"><strong>[台风 / 指图动作]</strong> Point to the 14:00 afternoon spike on the chart and compare the two dashed curves.</div>
+      <div class="en-script">
+        <p>Look at the <strong>2 PM cooling surge</strong>: charging blindly right before noon looks cheaper per cycle, yet leaves the battery half-empty by two o&#x27;clock.</p>
+        <p>Pre-charging slightly higher during the morning solar window avoids that afternoon penalty and cuts daily peak charges by <strong>eighteen percent</strong>. <span class="optional"><span class="opt-tag">可略</span> We also cap charge cycles per day so short-term savings never accelerate battery wear.</span></p>
+      </div>
+      <div class="zh">
+        <p>看下午两点的制冷峰值：中午临近才匆忙充电看似单次成本低，到两点时电量却会捉襟见肘。</p>
+        <p>在上午光伏窗口提前蓄能，就能避开午后高价惩罚，使日峰值电费降低 18%。 <span class="optional">我们还限制了每日充放循环次数，避免为了短期省钱加速电池衰减。</span></p>
+      </div>
+    </section>
+    <section id="s4" class="card slide-card" data-section="s4" data-speech-full="Across a thirty-day historical replay, SolarGrid reduced peak demand charges by eighteen percent with zero reserve violations. Next, we will run a two-week hardware-in-the-loop pilot with real inverter telemetry. Thank you for listening, and I welcome your questions." data-speech-short="Across a thirty-day historical replay, SolarGrid reduced peak demand charges by eighteen percent with zero reserve violations.">
+      <div class="slide-head">
+        <h2 class="slide-title">Slide 4 — Prototype Results &amp; Next Steps（原型数据与计划）</h2>
+        <div class="slide-actions">
+          <span class="time-badge">`2:35 – 3:15`</span>
+          <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
+          <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
+        </div>
+      </div>
+      <div class="keywords">关键词：<code>30-day replay</code><code>18% peak cut</code><code>field pilot</code></div>
+      <div class="gesture"><strong>[台风 / 指图动作]</strong> Point to the 30-day replay metrics, then look up to the audience for the closing line.</div>
+      <div class="en-script">
+        <p>Across a thirty-day historical replay, SolarGrid reduced peak demand charges by <strong>eighteen percent</strong> with zero reserve violations.</p>
+        <p class="optional"><span class="opt-tag">可略</span> Next, we will run a two-week hardware-in-the-loop pilot with real inverter telemetry. Thank you for listening, and I welcome your questions.</p>
+      </div>
+      <div class="zh">
+        <p>在 30 天历史数据回放测试中，SolarGrid 将峰值电费降低了 18%，且零次触发安全电量越界。</p>
+        <p class="optional">下一步我们将接入真实逆变器遥测开展两周的半实物试点。感谢聆听，欢迎提问。</p>
+      </div>
+    </section>
+    <section id="cue" class="card" data-section="cue">
+      <h2 class="section-title">上台一页速记卡（瞄一眼即可脱稿）</h2>
+      <table>
+        <thead><tr><th>页码</th><th>指图动作</th><th>核心理由（1 句话）</th></tr></thead>
+        <tbody><tr><td><strong>S1</strong></td><td>指光伏与储能条</td><td>边缘离线闭环，断网也能稳控延迟</td></tr><tr><td><strong>S2</strong></td><td>划过 3 步流程</td><td>低于 20% 硬性保底，安全优先于省钱</td></tr><tr><td><strong>S3</strong></td><td>指 14:00 峰值曲线</td><td>上午提前蓄能避免午后高价，同时限循环防衰减</td></tr><tr><td><strong>S4</strong></td><td>指 30 天回放柱状图</td><td>18% 降峰 + 零越界，准备接入真实逆变器试点</td></tr></tbody>
+      </table>
+    </section>
+    <section id="vocab" class="card" data-section="vocab">
+      <h2 class="section-title">易卡壳英文词发音提示（点击 🔊 跟读）</h2>
+      <div class="vocab-grid"><div class="vocab-item"><div class="vocab-top"><span><strong>microgrid</strong> <code>/ˈmaɪkroʊɡrɪd/</code></span><button class="word-speak" type="button" data-word="microgrid" title="点击听发音">🔊</button></div><div class="vocab-tip">MY-kro-grid，微电网</div></div><div class="vocab-item"><div class="vocab-top"><span><strong>tariff</strong> <code>/ˈtærɪf/</code></span><button class="word-speak" type="button" data-word="tariff" title="点击听发音">🔊</button></div><div class="vocab-tip">TA-rif，电价费率/关税</div></div><div class="vocab-item"><div class="vocab-top"><span><strong>threshold</strong> <code>/ˈθreʃhoʊld/</code></span><button class="word-speak" type="button" data-word="threshold" title="点击听发音">🔊</button></div><div class="vocab-tip">THRESH-hold，阈值</div></div><div class="vocab-item"><div class="vocab-top"><span><strong>telemetry</strong> <code>/təˈlemətri/</code></span><button class="word-speak" type="button" data-word="telemetry" title="点击听发音">🔊</button></div><div class="vocab-tip">tuh-LEM-uh-tree，遥测数据</div></div><div class="vocab-item"><div class="vocab-top"><span><strong>prototype</strong> <code>/ˈproʊtətaɪp/</code></span><button class="word-speak" type="button" data-word="prototype" title="点击听发音">🔊</button></div><div class="vocab-tip">PRO-tuh-type，原型</div></div><div class="vocab-item"><div class="vocab-top"><span><strong>resilience</strong> <code>/rɪˈzɪliəns/</code></span><button class="word-speak" type="button" data-word="resilience" title="点击听发音">🔊</button></div><div class="vocab-tip">ri-ZIL-yuhns，韧性/抗中断能力</div></div></div>
+    </section>
+    <section id="qa" class="card" data-section="qa">
+      <div class="qa-head">
+        <h2 class="section-title">老师高频提问 Q&amp;A（共 4 题）</h2>
+        <span class="qa-hint">开启顶部「Q&amp;A 自测」可先遮住答案自己试答</span>
+      </div>
+      <div class="qa-item"><div class="qa-q-row"><div class="qa-q">Q1: Why run the scheduler on a local gateway instead of the cloud?</div><button class="qa-reveal-btn" type="button">点击揭晓回答</button></div><div class="qa-answer-wrap"><p class="qa-a">"Local execution eliminates cloud round-trip latency and guarantees uninterrupted peak shaving even if external network connectivity fails."</p><div class="zh">本地执行消除云端往返延迟，并在断网时仍保证削峰不中断。</div></div></div><div class="qa-item"><div class="qa-q-row"><div class="qa-q">Q2: How do you prevent battery degradation from frequent cycling?</div><button class="qa-reveal-btn" type="button">点击揭晓回答</button></div><div class="qa-answer-wrap"><p class="qa-a">"We enforce both a twenty-percent state-of-charge floor and a daily cycle cap inside the objective function, trading tiny marginal savings for long-term cell health."</p><div class="zh">在优化目标里同时约束 20% 电量下限与每日循环上限，保护电池寿命。</div></div></div><div class="qa-item"><div class="qa-q-row"><div class="qa-q">Q3: What happens if cloud cover suddenly drops solar output?</div><button class="qa-reveal-btn" type="button">点击揭晓回答</button></div><div class="qa-answer-wrap"><p class="qa-a">"The five-minute rolling horizon re-solves from live meter readings, smoothly shifting the shortfall to grid power without violating reserve limits."</p><div class="zh">每 5 分钟滚动重算一次，遇阴天云遮时平滑切换市电兜底。</div></div></div><div class="qa-item"><div class="qa-q-row"><div class="qa-q">Q4: What is your immediate next milestone after simulation replay?</div><button class="qa-reveal-btn" type="button">点击揭晓回答</button></div><div class="qa-answer-wrap"><p class="qa-a">"Running a two-week hardware-in-the-loop pilot to validate Modbus inverter response times under real thermal loads."</p><div class="zh">开展两周半实物试点，验证真实 Modbus 逆变器响应延迟。</div></div></div>
+    </section>
+    <footer>Built with PreCoach · Offline Rehearsal Studio</footer>
+  </main>
+
+  <script>
+    (function () {
+      const CFG = {"fullWords": 197, "shortWords": 132, "fullWarnSec": 270, "fullLimitSec": 300, "shortWarnSec": 162, "shortLimitSec": 180, "fullLabel": "完整 5 分钟", "shortLabel": "精简 3 分钟", "wpm": 135, "slideCount": 4};
+      let seconds = 0;
+      let timerId = null;
+      let isShort = false;
+      let hideZh = false;
+      let qaQuiz = false;
+      let fontSize = 16;
+      let activeSpeakBtn = null;
+
+      const timerEl = document.getElementById("timer");
+      const toggleTimerBtn = document.getElementById("toggleTimer");
+      const resetTimerBtn = document.getElementById("resetTimer");
+      const toggleModeBtn = document.getElementById("toggleMode");
+      const toggleZhBtn = document.getElementById("toggleZh");
+      const toggleQaQuizBtn = document.getElementById("toggleQaQuiz");
+      const toggleThemeBtn = document.getElementById("toggleTheme");
+      const wordStatEl = document.getElementById("wordStat");
+      const progressFill = document.getElementById("progressFill");
+
+      function updateWordStat() {
+        const words = isShort ? CFG.shortWords : CFG.fullWords;
+        const mins = (words / CFG.wpm).toFixed(1);
+        wordStatEl.textContent = words + " 词 · ~" + mins + " min";
+      }
+
+      function renderTime() {
+        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const s = String(seconds % 60).padStart(2, "0");
+        timerEl.textContent = m + ":" + s;
+        timerEl.classList.remove("amber", "red");
+        const warnAt = isShort ? CFG.shortWarnSec : CFG.fullWarnSec;
+        const limitAt = isShort ? CFG.shortLimitSec : CFG.fullLimitSec;
+        if (seconds >= limitAt) timerEl.classList.add("red");
+        else if (seconds >= warnAt) timerEl.classList.add("amber");
+      }
+
+      function toggleTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+          toggleTimerBtn.textContent = "继续计时";
+        } else {
+          timerId = setInterval(function () {
+            seconds += 1;
+            renderTime();
+          }, 1000);
+          toggleTimerBtn.textContent = "暂停";
+        }
+      }
+
+      function resetTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        seconds = 0;
+        toggleTimerBtn.textContent = "开始计时";
+        renderTime();
+      }
+
+      function toggleMode() {
+        isShort = !isShort;
+        document.body.classList.toggle("mode-short", isShort);
+        toggleModeBtn.classList.toggle("active-toggle", isShort);
+        toggleModeBtn.textContent = isShort ? CFG.shortLabel : CFG.fullLabel;
+        renderTime();
+        updateWordStat();
+      }
+
+      toggleTimerBtn.addEventListener("click", toggleTimer);
+      resetTimerBtn.addEventListener("click", resetTimer);
+      toggleModeBtn.addEventListener("click", toggleMode);
+
+      toggleZhBtn.addEventListener("click", function () {
+        hideZh = !hideZh;
+        document.body.classList.toggle("hide-zh", hideZh);
+        toggleZhBtn.classList.toggle("active-toggle", hideZh);
+        toggleZhBtn.textContent = hideZh ? "纯英文脱稿" : "显示中文";
+      });
+
+      toggleQaQuizBtn.addEventListener("click", function () {
+        qaQuiz = !qaQuiz;
+        document.body.classList.toggle("qa-quiz", qaQuiz);
+        toggleQaQuizBtn.classList.toggle("active-toggle", qaQuiz);
+        document.querySelectorAll(".qa-item").forEach(function (el) {
+          el.classList.remove("revealed");
+        });
+      });
+
+      document.querySelectorAll(".qa-reveal-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const item = btn.closest(".qa-item");
+          if (item) item.classList.add("revealed");
+        });
+      });
+
+      document.getElementById("fontDown").addEventListener("click", function () {
+        fontSize = Math.max(13, fontSize - 1);
+        document.documentElement.style.setProperty("--script-size", fontSize + "px");
+      });
+      document.getElementById("fontUp").addEventListener("click", function () {
+        fontSize = Math.min(22, fontSize + 1);
+        document.documentElement.style.setProperty("--script-size", fontSize + "px");
+      });
+
+      toggleThemeBtn.addEventListener("click", function () {
+        const dark = document.body.classList.toggle("dark");
+        toggleThemeBtn.classList.toggle("active-toggle", dark);
+        toggleThemeBtn.textContent = dark ? "☀️ 亮色" : "🌙 护眼";
+      });
+
+      // Web Speech API read-along & single-word pronunciation
+      const synth = window.speechSynthesis || null;
+      function stopSpeech() {
+        if (synth) synth.cancel();
+        if (activeSpeakBtn) {
+          activeSpeakBtn.classList.remove("speaking");
+          activeSpeakBtn = null;
+        }
+      }
+      function speakText(text, rate, btn) {
+        if (!synth) return;
+        const wasSame = activeSpeakBtn === btn;
+        stopSpeech();
+        if (wasSame) return;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-US";
+        utter.rate = rate;
+        const voices = synth.getVoices ? synth.getVoices() : [];
+        const enVoice = voices.find(function (v) { return /^en[-_](US|GB)/i.test(v.lang); });
+        if (enVoice) utter.voice = enVoice;
+        if (btn) {
+          activeSpeakBtn = btn;
+          btn.classList.add("speaking");
+          utter.onend = stopSpeech;
+          utter.onerror = stopSpeech;
+        }
+        synth.speak(utter);
+      }
+
+      if (!synth) {
+        document.querySelectorAll(".speak-btn, .word-speak").forEach(function (b) {
+          b.style.display = "none";
+        });
+      } else {
+        document.querySelectorAll(".speak-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const card = btn.closest(".slide-card");
+            if (!card) return;
+            const text = isShort ? card.dataset.speechShort : card.dataset.speechFull;
+            const rate = parseFloat(btn.dataset.rate || "1.0");
+            speakText(text, rate, btn);
+          });
+        });
+        document.querySelectorAll(".word-speak").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            speakText(btn.dataset.word || "", 0.88, btn);
+          });
+        });
+      }
+
+      // Reading progress & scroll-spy
+      const pills = Array.from(document.querySelectorAll(".nav-pill"));
+      function setActivePill(id) {
+        pills.forEach(function (p) {
+          p.classList.toggle("current", p.dataset.target === id);
+        });
+      }
+      window.addEventListener("scroll", function () {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+        progressFill.style.width = pct.toFixed(1) + "%";
+      }, { passive: true });
+
+      if ("IntersectionObserver" in window) {
+        const obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              setActivePill(entry.target.dataset.section);
+            }
+          });
+        }, { rootMargin: "-25% 0px -65% 0px" });
+        document.querySelectorAll("[data-section]").forEach(function (sec) {
+          obs.observe(sec);
+        });
+      }
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
+          e.preventDefault();
+          toggleTimer();
+        } else if (e.key === "r" || e.key === "R") {
+          resetTimer();
+        } else if (e.key === "m" || e.key === "M") {
+          toggleMode();
+        } else if (e.key === "q" || e.key === "Q") {
+          const qa = document.getElementById("qa");
+          if (qa) qa.scrollIntoView();
+        } else if (/^[1-9]$/.test(e.key)) {
+          const target = document.getElementById("s" + e.key);
+          if (target) target.scrollIntoView();
+        }
+      });
+
+      updateWordStat();
+    })();
+  </script>
+</body>
+</html>

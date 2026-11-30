@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build sample rehearsal HTML and check inline JS syntax
+        run: |
+          python3 scripts/build_rehearsal.py examples/sample_pitch.md -o /tmp/ci_demo.html --title "SolarGrid Pitch Demo"
+          python3 - <<'PY'
+          import re, subprocess, tempfile
+          html = open("/tmp/ci_demo.html", encoding="utf-8").read()
+          assert "speechSynthesis" in html
+          assert "qa-quiz" in html
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          assert len(scripts) == 1
+          with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+              f.write(scripts[0])
+              js_path = f.name
+          subprocess.run(["node", "--check", js_path], check=True)
+          PY
