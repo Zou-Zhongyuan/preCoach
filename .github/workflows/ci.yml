@@ -6,19 +6,27 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   test-and-verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Check published demo and timer behavior
+        run: |
+          python3 scripts/build_rehearsal.py examples/sample_pitch.md -o "$RUNNER_TEMP/demo.html" --title "SolarGrid · PreCoach Interactive Demo"
+          diff -u docs/demo.html "$RUNNER_TEMP/demo.html"
+          node --test tests/*.test.mjs
       - name: Build sample rehearsal HTML and check inline JS syntax
         run: |
           python3 scripts/build_rehearsal.py examples/sample_pitch.md -o /tmp/ci_demo.html --title "SolarGrid Pitch Demo"

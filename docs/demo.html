@@ -84,6 +84,7 @@
       margin-bottom: 7px;
     }
     .timer-box {
+      flex-wrap: wrap;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -98,6 +99,12 @@
       font-size: 17px;
       min-width: 52px;
       text-align: center;
+    }
+    .timer-budget { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .timer-display.red + .timer-budget { color: var(--danger); }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
     }
     .timer-display.amber { color: var(--warn); }
     .timer-display.red { color: var(--danger); }
@@ -164,7 +171,7 @@
       border-radius: 12px;
       padding: 16px 18px;
       margin-bottom: 14px;
-      scroll-margin-top: 98px;
+      scroll-margin-top: calc(var(--bar-height, 90px) + 8px);
     }
     .meta-banner {
       font-size: 13px;
@@ -339,7 +346,8 @@
   <header class="topbar">
     <div class="controls-row">
       <div class="timer-box">
-        <span id="timer" class="timer-display">00:00</span>
+        <span id="timer" class="timer-display" role="timer" aria-label="已用时间">00:00</span>
+        <span id="timeBudget" class="timer-budget"></span>
         <button id="toggleTimer" class="primary" type="button">开始计时</button>
         <button id="resetTimer" type="button">重置</button>
       </div>
@@ -366,7 +374,7 @@
       <div class="slide-head">
         <h2 class="slide-title">Slide 1 — SolarGrid（概念与痛点）</h2>
         <div class="slide-actions">
-          <span class="time-badge">`0:00 – 0:45`</span>
+          <span class="time-badge">0:00 – 0:45</span>
           <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
           <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
         </div>
@@ -386,7 +394,7 @@
       <div class="slide-head">
         <h2 class="slide-title">Slide 2 — How Scheduling Works（核心调度规则）</h2>
         <div class="slide-actions">
-          <span class="time-badge">`0:45 – 1:40`</span>
+          <span class="time-badge">0:45 – 1:40</span>
           <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
           <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
         </div>
@@ -406,7 +414,7 @@
       <div class="slide-head">
         <h2 class="slide-title">Slide 3 — Peak-Hour Trade-off（削峰权衡案例）</h2>
         <div class="slide-actions">
-          <span class="time-badge">`1:40 – 2:35`</span>
+          <span class="time-badge">1:40 – 2:35</span>
           <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
           <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
         </div>
@@ -426,7 +434,7 @@
       <div class="slide-head">
         <h2 class="slide-title">Slide 4 — Prototype Results &amp; Next Steps（原型数据与计划）</h2>
         <div class="slide-actions">
-          <span class="time-badge">`2:35 – 3:15`</span>
+          <span class="time-badge">2:35 – 3:15</span>
           <button class="speak-btn" type="button" data-rate="0.85" title="慢速英文朗读">🔊 0.85x</button>
           <button class="speak-btn" type="button" data-rate="1.0" title="常速英文朗读">🔊 1.0x</button>
         </div>
@@ -466,7 +474,9 @@
   <script>
     (function () {
       const CFG = {"fullWords": 197, "shortWords": 132, "fullWarnSec": 270, "fullLimitSec": 300, "shortWarnSec": 162, "shortLimitSec": 180, "fullLabel": "完整 5 分钟", "shortLabel": "精简 3 分钟", "wpm": 135, "slideCount": 4};
-      let seconds = 0;
+      let elapsedMs = 0;
+      let startedAt = null;
+      const budgetEl = document.getElementById("timeBudget");
       let timerId = null;
       let isShort = false;
       let hideZh = false;
@@ -490,39 +500,55 @@
         wordStatEl.textContent = words + " 词 · ~" + mins + " min";
       }
 
+      function formatTime(value) {
+        const m = String(Math.floor(value / 60)).padStart(2, "0");
+        const s = String(value % 60).padStart(2, "0");
+        return m + ":" + s;
+      }
+
       function renderTime() {
-        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-        const s = String(seconds % 60).padStart(2, "0");
-        timerEl.textContent = m + ":" + s;
-        timerEl.classList.remove("amber", "red");
+        const runningMs = startedAt === null ? 0 : performance.now() - startedAt;
+        const seconds = Math.floor((elapsedMs + runningMs) / 1000);
         const warnAt = isShort ? CFG.shortWarnSec : CFG.fullWarnSec;
         const limitAt = isShort ? CFG.shortLimitSec : CFG.fullLimitSec;
-        if (seconds >= limitAt) timerEl.classList.add("red");
-        else if (seconds >= warnAt) timerEl.classList.add("amber");
+        const remaining = limitAt - seconds;
+        timerEl.textContent = formatTime(seconds);
+        budgetEl.textContent = (remaining < 0 ? "超时 " : "剩余 ") + formatTime(Math.abs(remaining));
+        timerEl.classList.toggle("red", remaining <= 0);
+        timerEl.classList.toggle("amber", remaining > 0 && seconds >= warnAt);
       }
 
       function toggleTimer() {
-        if (timerId) {
+        if (startedAt !== null) {
+          elapsedMs += performance.now() - startedAt;
+          startedAt = null;
           clearInterval(timerId);
           timerId = null;
           toggleTimerBtn.textContent = "继续计时";
         } else {
-          timerId = setInterval(function () {
-            seconds += 1;
-            renderTime();
-          }, 1000);
+          startedAt = performance.now();
+          // The interval only refreshes the display. Delayed ticks do not lose time.
+          timerId = setInterval(renderTime, 200);
           toggleTimerBtn.textContent = "暂停";
         }
+        renderTime();
       }
 
       function resetTimer() {
-        if (timerId) {
-          clearInterval(timerId);
-          timerId = null;
-        }
-        seconds = 0;
+        clearInterval(timerId);
+        timerId = null;
+        startedAt = null;
+        elapsedMs = 0;
         toggleTimerBtn.textContent = "开始计时";
         renderTime();
+      }
+
+      document.addEventListener("visibilitychange", renderTime);
+      const bar = document.querySelector(".topbar");
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(function () {
+          document.documentElement.style.setProperty("--bar-height", bar.offsetHeight + "px");
+        }).observe(bar);
       }
 
       function toggleMode() {
@@ -654,7 +680,7 @@
 
       // Keyboard shortcuts
       document.addEventListener("keydown", function (e) {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
         if (tag === "INPUT" || tag === "TEXTAREA") return;
         if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
@@ -673,6 +699,7 @@
         }
       });
 
+      renderTime();
       updateWordStat();
     })();
   </script>

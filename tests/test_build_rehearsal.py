@@ -72,6 +72,7 @@ class TestBuildRehearsal(unittest.TestCase):
         doc = build_rehearsal.parse_markdown(SAMPLE_MD)
         self.assertEqual(doc.heading, "Demo Pitch Script")
         self.assertEqual(len(doc.slides), 2)
+        self.assertEqual(doc.slides[0].duration, "0:00 – 0:45")
         self.assertEqual(len(doc.cue_rows), 1)
         self.assertEqual(len(doc.vocab), 1)
         self.assertEqual(len(doc.qas), 1)
@@ -94,6 +95,25 @@ class TestBuildRehearsal(unittest.TestCase):
         self.assertIn("qa-quiz", rendered)
         self.assertIn("toggleTheme", rendered)
         self.assertIn('class="optional"', rendered)
+
+    def test_invalid_time_and_pace_are_rejected(self) -> None:
+        doc = build_rehearsal.parse_markdown(SAMPLE_MD)
+        for option in ({"full_min": float("nan")}, {"short_min": float("inf")},
+                       {"short_min": -1}, {"full_min": 0.001}, {"wpm": 0}):
+            with self.subTest(option=option), self.assertRaises(ValueError):
+                build_rehearsal.build_html(doc, **option)
+
+    def test_input_cannot_be_replaced_by_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = pathlib.Path(tmp) / "script.md"
+            source.write_text(SAMPLE_MD, encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, build_rehearsal.__file__, str(source), "-o", str(source)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("different files", proc.stderr)
+            self.assertEqual(source.read_text(encoding="utf-8"), SAMPLE_MD)
 
     def test_cli_end_to_end(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

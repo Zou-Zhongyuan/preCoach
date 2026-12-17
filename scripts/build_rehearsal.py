@@ -13,6 +13,7 @@ import argparse
 import dataclasses
 import html
 import json
+import math
 import pathlib
 import re
 import sys
@@ -61,7 +62,7 @@ class RehearsalDoc:
 
 
 def clean_inline_code_ticks(text: str) -> str:
-    return text.strip()
+    return re.sub(r"`([^`]+)`", r"\1", text.strip())
 
 
 def render_inline(text: str) -> str:
@@ -211,7 +212,7 @@ def parse_markdown(md_text: str) -> RehearsalDoc:
 
             m_dur = re.match(r"^>\s*\*\*(?:目标时长|Duration)\*\*[：:]\s*(.+)$", stripped, re.I)
             if m_dur:
-                current_slide.duration = m_dur.group(1).strip()
+                current_slide.duration = clean_inline_code_ticks(m_dur.group(1))
                 continue
 
             m_kw = re.match(r"^>\s*\*\*(?:本页关键词|Keywords)\*\*[：:]\s*(.+)$", stripped, re.I)
@@ -320,6 +321,11 @@ def build_html(
     short_min: float = 3.0,
     wpm: int = 135,
 ) -> str:
+    for name, minutes in (("full-min", full_min), ("short-min", short_min)):
+        if not math.isfinite(minutes * 60) or minutes * 60 < 1:
+            raise ValueError(f"--{name} must be finite and at least one second")
+    if wpm <= 0:
+        raise ValueError("--wpm must be positive")
     page_title = title or doc.heading
     full_words_total = 0
     short_words_total = 0
@@ -546,6 +552,7 @@ def build_html(
       margin-bottom: 7px;
     }}
     .timer-box {{
+      flex-wrap: wrap;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -560,6 +567,12 @@ def build_html(
       font-size: 17px;
       min-width: 52px;
       text-align: center;
+    }}
+    .timer-budget {{ font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }}
+    .timer-display.red + .timer-budget {{ color: var(--danger); }}
+    @media (prefers-reduced-motion: reduce) {{
+      html {{ scroll-behavior: auto; }}
+      * {{ transition: none !important; }}
     }}
     .timer-display.amber {{ color: var(--warn); }}
     .timer-display.red {{ color: var(--danger); }}
@@ -626,7 +639,7 @@ def build_html(
       border-radius: 12px;
       padding: 16px 18px;
       margin-bottom: 14px;
-      scroll-margin-top: 98px;
+      scroll-margin-top: calc(var(--bar-height, 90px) + 8px);
     }}
     .meta-banner {{
       font-size: 13px;
@@ -801,7 +814,8 @@ def build_html(
   <header class="topbar">
     <div class="controls-row">
       <div class="timer-box">
-        <span id="timer" class="timer-display">00:00</span>
+        <span id="timer" class="timer-display" role="timer" aria-label="已用时间">00:00</span>
+        <span id="timeBudget" class="timer-budget"></span>
         <button id="toggleTimer" class="primary" type="button">开始计时</button>
         <button id="resetTimer" type="button">重置</button>
       </div>
@@ -834,7 +848,9 @@ def build_html(
   <script>
     (function () {{
       const CFG = {config_json};
-      let seconds = 0;
+      let elapsedMs = 0;
+      let startedAt = null;
+      const budgetEl = document.getElementById("timeBudget");
       let timerId = null;
       let isShort = false;
       let hideZh = false;
@@ -858,39 +874,55 @@ def build_html(
         wordStatEl.textContent = words + " 词 · ~" + mins + " min";
       }}
 
+      function formatTime(value) {{
+        const m = String(Math.floor(value / 60)).padStart(2, "0");
+        const s = String(value % 60).padStart(2, "0");
+        return m + ":" + s;
+      }}
+
       function renderTime() {{
-        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-        const s = String(seconds % 60).padStart(2, "0");
-        timerEl.textContent = m + ":" + s;
-        timerEl.classList.remove("amber", "red");
+        const runningMs = startedAt === null ? 0 : performance.now() - startedAt;
+        const seconds = Math.floor((elapsedMs + runningMs) / 1000);
         const warnAt = isShort ? CFG.shortWarnSec : CFG.fullWarnSec;
         const limitAt = isShort ? CFG.shortLimitSec : CFG.fullLimitSec;
-        if (seconds >= limitAt) timerEl.classList.add("red");
-        else if (seconds >= warnAt) timerEl.classList.add("amber");
+        const remaining = limitAt - seconds;
+        timerEl.textContent = formatTime(seconds);
+        budgetEl.textContent = (remaining < 0 ? "超时 " : "剩余 ") + formatTime(Math.abs(remaining));
+        timerEl.classList.toggle("red", remaining <= 0);
+        timerEl.classList.toggle("amber", remaining > 0 && seconds >= warnAt);
       }}
 
       function toggleTimer() {{
-        if (timerId) {{
+        if (startedAt !== null) {{
+          elapsedMs += performance.now() - startedAt;
+          startedAt = null;
           clearInterval(timerId);
           timerId = null;
           toggleTimerBtn.textContent = "继续计时";
         }} else {{
-          timerId = setInterval(function () {{
-            seconds += 1;
-            renderTime();
-          }}, 1000);
+          startedAt = performance.now();
+          // The interval only refreshes the display. Delayed ticks do not lose time.
+          timerId = setInterval(renderTime, 200);
           toggleTimerBtn.textContent = "暂停";
         }}
+        renderTime();
       }}
 
       function resetTimer() {{
-        if (timerId) {{
-          clearInterval(timerId);
-          timerId = null;
-        }}
-        seconds = 0;
+        clearInterval(timerId);
+        timerId = null;
+        startedAt = null;
+        elapsedMs = 0;
         toggleTimerBtn.textContent = "开始计时";
         renderTime();
+      }}
+
+      document.addEventListener("visibilitychange", renderTime);
+      const bar = document.querySelector(".topbar");
+      if ("ResizeObserver" in window) {{
+        new ResizeObserver(function () {{
+          document.documentElement.style.setProperty("--bar-height", bar.offsetHeight + "px");
+        }}).observe(bar);
       }}
 
       function toggleMode() {{
@@ -1022,7 +1054,7 @@ def build_html(
 
       // Keyboard shortcuts
       document.addEventListener("keydown", function (e) {{
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
         if (tag === "INPUT" || tag === "TEXTAREA") return;
         if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {{
@@ -1041,6 +1073,7 @@ def build_html(
         }}
       }});
 
+      renderTime();
       updateWordStat();
     }})();
   </script>
@@ -1071,14 +1104,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
 
     out_path = pathlib.Path(args.output)
+    if in_path.resolve() == out_path.resolve() or (out_path.exists() and in_path.samefile(out_path)):
+        parser.error("input and output must be different files")
+    try:
+        rendered = build_html(
+            doc,
+            title=args.title,
+            full_min=args.full_min,
+            short_min=args.short_min,
+            wpm=args.wpm,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    rendered = build_html(
-        doc,
-        title=args.title,
-        full_min=args.full_min,
-        short_min=args.short_min,
-        wpm=args.wpm,
-    )
     out_path.write_text(rendered, encoding="utf-8")
 
     fw = sum(count_words_for_slide(s)[0] for s in doc.slides)
