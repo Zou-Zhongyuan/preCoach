@@ -4,7 +4,7 @@
 
 **Turn any Markdown speech script into an offline, split-screen presentation rehearsal studio — with live pacing stopwatch, 5/3-min trim toggle, Web Speech pronunciation audio, and Q&A self-quiz mode.**
 
-[在线交互演示 (GitHub Pages)](https://zou-zhongyuan.github.io/preCoach/) · [实时体验 Demo 页](https://zou-zhongyuan.github.io/preCoach/demo.html) · [工程技术博客](docs/blog-post.md)
+[下载 v1.0.0 工具包](https://github.com/Zou-Zhongyuan/preCoach/releases/download/v1.0.0/preCoach-v1.0.0.zip) · [离线排练示例](https://github.com/Zou-Zhongyuan/preCoach/releases/download/v1.0.0/preCoach-v1.0.0-demo.html) · [在线交互演示 (GitHub Pages)](https://zou-zhongyuan.github.io/preCoach/) · [实时体验 Demo 页](https://zou-zhongyuan.github.io/preCoach/demo.html) · [工程技术博客](docs/blog-post.md)
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-16a34a)
