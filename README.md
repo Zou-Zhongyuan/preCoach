@@ -13,6 +13,17 @@
 
 </div>
 
+<p align="center">
+  <a href="https://zou-zhongyuan.github.io/preCoach/film/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="./docs/film/poster.jpg">
+      <img src="./docs/film/preview.webp" alt="preCoach · 演讲突然缩短两分钟，按 M 切稿，再练一次答辩。 点击观看有声版。" width="800">
+    </picture>
+  </a>
+  <br>
+  <a href="https://zou-zhongyuan.github.io/preCoach/film/"><strong>▶ 播放 preCoach 宣传片 · 00:24</strong></a> &nbsp;·&nbsp; <a href="https://zou-zhongyuan.github.io/preCoach/film/precoach.mp4">高清 MP4</a>
+</p>
+
 ---
 
 ## 为什么做 PreCoach？
